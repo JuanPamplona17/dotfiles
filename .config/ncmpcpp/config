@@ -1,0 +1,22 @@
+# Conexión a MPD
+mpd_host = "localhost"
+mpd_port = "6600"
+mpd_music_dir = "~/Música/"
+
+# Interfaz
+ncmpcpp_directory = "~/.config/ncmpcpp"
+lyrics_directory = "~/.config/ncmpcpp/lyrics"
+
+# Apariencia
+playlist_display_mode = "classic"
+browser_display_mode = "classic"
+song_list_format = "{%f $R %l}"
+song_status_format = "{%f}"
+progressbar_look = "━━━"
+now_playing_prefix = "$b$2$7 "
+now_playing_suffix = "  $/b$8"
+current_item_prefix = "$b$7$/b$3 "
+current_item_suffix = "  $8"
+song_window_title_format = "Now Playing"
+
+mpd_crossfade_time = 6

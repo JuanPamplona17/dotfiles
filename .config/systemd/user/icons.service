@@ -1,0 +1,6 @@
+[Unit]
+Description=actualizar iconos
+
+[Service]
+Type=oneshot
+ExecStart=/home/pamplo/.local/bin/update-icons

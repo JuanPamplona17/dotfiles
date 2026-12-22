@@ -1,0 +1,6 @@
+[flavor]
+dark = "kanagawa"
+light = "kanagawa"
+
+[mgr]
+border_symbol = " "

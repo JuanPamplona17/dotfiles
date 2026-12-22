@@ -1,0 +1,10 @@
+[Unit]
+Description=ejecutar el servicio para actualizar los iconos
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

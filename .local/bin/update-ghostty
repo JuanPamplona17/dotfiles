@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# =========================================================
+# Ghostty updater/install script for openSUSE Tumbleweed
+# =========================================================
+
+LOG_TAG="[ghostty-update]"
+REPO_API="https://api.github.com/repos/ghostty-org/ghostty/tags"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/ghostty-build"
+INSTALL_PREFIX="/usr"
+LOGFILE="${XDG_STATE_HOME:-$HOME/.local/state}/scripts-logs/update-ghostty.log"
+
+# =========================================================
+# DEPENDENCIAS
+# =========================================================
+
+declare -a REQUIRED_PACKAGES=(
+    curl
+    jq
+    tar
+    gcc
+    zig0.17
+    pkgconf
+    gtk4-devel
+    libadwaita-devel
+    gettext-runtime
+    ncurses-devel
+    gtk4-layer-shell-devel
+    Mesa-libEGL-devel
+)
+
+MISSING_DEPS=()
+
+for pkg in "${REQUIRED_PACKAGES[@]}"; do
+    if ! rpm -q "$pkg" &>/dev/null; then
+        MISSING_DEPS+=("$pkg")
+    fi
+done
+
+if [ ${#MISSING_DEPS[@]} -gt 0 ]; then
+    echo "$LOG_TAG Faltan dependencias:"
+    printf ' - %s\n' "${MISSING_DEPS[@]}"
+
+    read -rp "¿Deseas instalarlas con zypper? [s/N]: " REPLY
+
+    if [[ "$REPLY" =~ ^[Ss]$ ]]; then
+        sudo zypper install -y "${MISSING_DEPS[@]}"
+    else
+        echo "$LOG_TAG Instalación cancelada."
+        exit 1
+    fi
+fi
+
+# =========================================================
+# LOGS
+# =========================================================
+
+mkdir -p "$(dirname "$LOGFILE")"
+
+if [ ! -f "$LOGFILE" ]; then
+    touch "$LOGFILE"
+fi
+
+# truncar log si supera 1MB
+if [ "$(stat -c%s "$LOGFILE")" -gt 1000000 ]; then
+    > "$LOGFILE"
+fi
+
+echo "$LOG_TAG Inicio: $(date)" | tee -a "$LOGFILE"
+
+# =========================================================
+# OBTENER ÚLTIMA RELEASE
+# =========================================================
+
+echo "$LOG_TAG Consultando última release..." | tee -a "$LOGFILE"
+
+RELEASE_JSON=$(curl -fsSL "$REPO_API")
+
+VERSION=$(
+    echo "$RELEASE_JSON" \
+    | jq -r '[.[] | select(.name | test("^vt(-|$)") | not)] | .[0].name'
+)
+
+if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+    echo "$LOG_TAG Error obteniendo versión desde GitHub API" | tee -a "$LOGFILE"
+    exit 1
+fi
+
+# eliminar prefijo "v" si existe
+VERSION="${VERSION#v}"
+
+echo "$LOG_TAG Última versión: $VERSION" | tee -a "$LOGFILE"
+
+# =========================================================
+# COMPROBAR VERSIÓN INSTALADA
+# =========================================================
+
+INSTALLED_VERSION=""
+
+if command -v ghostty >/dev/null 2>&1; then
+    INSTALLED_VERSION=$(
+        ghostty --version 2>/dev/null \
+	    | head -n1 \
+        | awk '{print $2}' \
+        | sed 's/^v//'
+    )
+
+    # eliminar sufijo tipo -dev+0000000
+    INSTALLED_VERSION="${INSTALLED_VERSION%%-*}"
+fi
+
+if [ -n "$INSTALLED_VERSION" ]; then
+    echo "$LOG_TAG Versión instalada: $INSTALLED_VERSION" | tee -a "$LOGFILE"
+
+    if [ "$INSTALLED_VERSION" = "$VERSION" ]; then
+        echo "$LOG_TAG Ghostty ya está actualizado. No hay nada que hacer." | tee -a "$LOGFILE"
+        exit 0
+    fi
+else
+    echo "$LOG_TAG Ghostty no está instalado." | tee -a "$LOGFILE"
+fi
+
+# =========================================================
+# URL DE DESCARGA
+# =========================================================
+
+DOWNLOAD_URL="https://release.files.ghostty.org/${VERSION}/ghostty-${VERSION}.tar.gz"
+
+# =========================================================
+# PREPARAR DIRECTORIO TEMPORAL
+# =========================================================
+
+rm -rf "$CACHE_DIR"
+
+mkdir -p "$CACHE_DIR"
+
+cd "$CACHE_DIR"
+
+# =========================================================
+# DESCARGAR
+# =========================================================
+
+echo "$LOG_TAG Descargando source tarball..." | tee -a "$LOGFILE"
+
+curl -LO "$DOWNLOAD_URL" >> "$LOGFILE" 2>&1 || {
+    echo "$LOG_TAG Error descargando Ghostty" | tee -a "$LOGFILE"
+    exit 1
+}
+
+# =========================================================
+# EXTRAER
+# =========================================================
+
+echo "$LOG_TAG Extrayendo archivos..." | tee -a "$LOGFILE"
+
+tar -xf "ghostty-${VERSION}.tar.gz" >> "$LOGFILE" 2>&1 || {
+    echo "$LOG_TAG Error extrayendo tarball" | tee -a "$LOGFILE"
+    exit 1
+}
+
+cd "ghostty-${VERSION}" || {
+    echo "$LOG_TAG No se encontró el directorio fuente" | tee -a "$LOGFILE"
+    exit 1
+}
+
+# =========================================================
+# COMPILAR E INSTALAR
+# =========================================================
+
+echo "$LOG_TAG Compilando e instalando Ghostty..." | tee -a "$LOGFILE"
+
+sudo zig build \
+    -p "$INSTALL_PREFIX" \
+    -Doptimize=ReleaseFast >> "$LOGFILE" 2>&1 || {
+    echo "$LOG_TAG Error compilando Ghostty" | tee -a "$LOGFILE"
+    exit 1
+}
+
+# =========================================================
+# VERIFICAR INSTALACIÓN
+# =========================================================
+
+if ! command -v ghostty >/dev/null 2>&1; then
+    echo "$LOG_TAG Error: Ghostty no fue instalado correctamente" | tee -a "$LOGFILE"
+    exit 1
+fi
+
+echo "$LOG_TAG Instalación completada correctamente" | tee -a "$LOGFILE"
+
+echo "$LOG_TAG Versión instalada:" | tee -a "$LOGFILE"
+
+ghostty --version | tee -a "$LOGFILE"
+
+echo "$LOG_TAG Finalizado: $(date)" | tee -a "$LOGFILE"

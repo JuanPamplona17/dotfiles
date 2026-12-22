@@ -1,0 +1,33 @@
+theme = tokyo-night
+window-height = 33
+window-width = 110
+font-family = "CaskaydiaCove NF"
+window-title-font-family = "Adwaita Sans"
+font-size = 12
+shell-integration-features = no-cursor
+cursor-style-blink = false
+background-opacity = 1.0
+window-subtitle = working-directory
+confirm-close-surface = true
+selection-clear-on-copy = true
+unfocused-split-opacity = 0.80
+shell-integration = detect
+tab-inherit-working-directory = true
+split-inherit-working-directory = true
+window-inherit-working-directory = false
+working-directory = inherit
+notify-on-command-finish = unfocused
+
+# --- Paneles (Splits) ---
+
+keybind = ctrl+q=close_surface
+
+keybind = alt+shift+h=goto_split:left
+keybind = alt+shift+j=goto_split:down
+keybind = alt+shift+k=goto_split:up
+keybind = alt+shift+l=goto_split:right
+
+keybind = alt+left=resize_split:left,40
+keybind = alt+down=resize_split:down,40
+keybind = alt+up=resize_split:up,40
+keybind = alt+right=resize_split:right,40

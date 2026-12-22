@@ -1,0 +1,100 @@
+#!/bin/bash
+
+set -euo pipefail
+
+# Definir variables de entorno
+REPO_URL="https://github.com/vinceliuice/Colloid-icon-theme.git"
+REPO_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/icons-src"
+LOG_TAG="[colloid-update]"
+LOGFILE="${XDG_STATE_HOME:-$HOME/.local/state}/scripts-logs/update-icons.log"
+
+# COMPROBAR DEPENDENCIAS
+declare -A DEP_MAP=(
+    [git]="git"
+)
+
+MISSING_DEPS=()
+
+for pkg in "${DEP_MAP[@]}"; do
+    if ! rpm -q "$pkg" &>/dev/null; then
+        MISSING_DEPS+=("$pkg")
+    fi
+done
+
+if [ ${#MISSING_DEPS[@]} -gt 0 ]; then
+    echo "$LOG_TAG Faltan dependencias: ${MISSING_DEPS[*]}"
+    read -rp "¿Deseas instalarlas con zypper? [s/N]: " REPLY
+    if [[ "$REPLY" =~ ^[Ss]$ ]]; then
+        echo "$LOG_TAG Instalando dependencias..."
+        sudo zypper ref && sudo zypper in -y "${MISSING_DEPS[@]}" || {
+            echo "$LOG_TAG Error al instalar dependencias."
+            exit 1
+        }
+    else
+        echo "$LOG_TAG Instalación cancelada. Instala manualmente las dependencias faltantes:"
+        echo "sudo zypper in -y ${MISSING_DEPS[*]}"
+        exit 1
+    fi
+fi
+
+# Crear archivo de log si no existe, y truncar si supera 1MB
+mkdir -p "$(dirname "$LOGFILE")"
+
+if [ ! -f "$LOGFILE" ]; then
+    echo "$LOG_TAG [Nuevo archivo de log creado en $(date)]" > "$LOGFILE"
+else
+    if [ "$(stat -c%s "$LOGFILE")" -gt 1000000 ]; then
+        > "$LOGFILE"
+    fi
+fi
+
+echo "$LOG_TAG Iniciando actualización: $(date)" | tee -a "$LOGFILE"
+
+# Crear el directorio contenedor del repositorio si no existe
+mkdir -p "$REPO_DIR"
+
+JUST_CLONE="false"
+
+# Clonar el repositorio si no existe en el sistema
+if [ ! -d "$REPO_DIR/.git" ]; then
+    echo "$LOG_TAG Repositorio no encontrado. Clonando..." | tee -a "$LOGFILE"
+    if git clone "$REPO_URL" "$REPO_DIR"; then
+        echo "$LOG_TAG Repositorio clonado con éxito" | tee -a "$LOGFILE"
+        JUST_CLONE=true
+    else
+        echo "$LOG_TAG Error al clonar el repositorio" | tee -a "$LOGFILE"
+        exit 1
+    fi
+fi
+
+# Cambiar al directorio del repositorio o salir con error si falla
+cd "$REPO_DIR" || {
+    echo "$LOG_TAG Error: No se pudo acceder a $REPO_DIR" | tee -a "$LOGFILE"
+    exit 1
+}
+
+# Si el repositorio ya existía, verificar si hay cambios ejecutando git pull
+if [ "$JUST_CLONE" = false ]; then
+    BEFORE=$(git rev-parse HEAD)
+
+    echo "$LOG_TAG Ejecutando git pull..." | tee -a "$LOGFILE"
+    PULL_OUTPUT=$(git pull 2>&1)
+    printf "%s\n" "$PULL_OUTPUT" >> "$LOGFILE"
+
+    AFTER=$(git rev-parse HEAD)
+
+    if [ "$BEFORE" = "$AFTER" ]; then
+        echo "$LOG_TAG No hay cambios. Cancelando instalación" | tee -a "$LOGFILE"
+        exit 0
+    fi
+fi
+
+# Ejecutar el script de instalación del tema
+echo "$LOG_TAG Ejecutando install.sh..." | tee -a "$LOGFILE"
+
+if ./install.sh; then
+    echo "$LOG_TAG Actualización completada correctamente" | tee -a "$LOGFILE"
+else
+    echo "$LOG_TAG Error al ejecutar install.sh" | tee -a "$LOGFILE"
+    exit 1
+fi

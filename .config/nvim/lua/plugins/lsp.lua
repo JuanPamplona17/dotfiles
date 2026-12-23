@@ -72,18 +72,6 @@ return {
       },
     })
 
-    --[[ vim.lsp.config('intelephense', {
-      cmd = { "intelephense", "--stdio" },
-      filetypes = { "php" },
-      root_markers = { '.git', 'composer.json' },
-      init_options = {
-        globalStoragePath = vim.fn.stdpath("data") .. "/intelephense",
-      },
-      settings = {
-        intelephense = {},
-      },
-    }) ]]
-
     vim.lsp.config('emmet_ls', {
       filetypes = {
         'html',

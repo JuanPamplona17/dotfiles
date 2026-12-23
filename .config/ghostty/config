@@ -1,12 +1,12 @@
 theme = tokyo-night
-window-height = 33
-window-width = 110
+window-height = 35
+window-width = 118
 font-family = "CaskaydiaCove NF"
 window-title-font-family = "Adwaita Sans"
 font-size = 12
 shell-integration-features = no-cursor
 cursor-style-blink = false
-background-opacity = 1.0
+background-opacity = 0.95
 window-subtitle = working-directory
 confirm-close-surface = true
 selection-clear-on-copy = true

@@ -5,8 +5,8 @@ return {
     priority = 1000,
     config = function()
       require('kanagawa').setup({
-        transparent = false,
-        dimInactive = true,
+        transparent = true,
+        dimInactive = false,
         theme = "dragon",
         background = {
           dark = "dragon"
@@ -14,9 +14,9 @@ return {
         overrides = function()
           return {
             -- VENTANAS FLOTANTES
-            -- FloatBorder         = { bg = "NONE" },
+            FloatBorder         = { bg = "NONE" },
             -- TELESCOPE
-            -- TelescopeBorder     = { bg = "NONE" },
+            TelescopeBorder     = { bg = "NONE" },
             -- MARGEN IZQUIERDO
             SignColumn          = { bg = "NONE" },
             LineNr              = { bg = "NONE" },

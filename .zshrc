@@ -139,6 +139,7 @@ alias npm='pnpm'
 alias open='xdg-open'
 alias diff='diff --color'
 alias lg='lazygit'
+alias rm='trash-put'
 
 # Global aliases
 alias -g C='| wl-copy'

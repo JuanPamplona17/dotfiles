@@ -21,13 +21,3 @@ notify-on-command-finish = unfocused
 # --- Paneles (Splits) ---
 
 keybind = ctrl+q=close_surface
-
-keybind = alt+shift+h=goto_split:left
-keybind = alt+shift+j=goto_split:down
-keybind = alt+shift+k=goto_split:up
-keybind = alt+shift+l=goto_split:right
-
-keybind = alt+left=resize_split:left,40
-keybind = alt+down=resize_split:down,40
-keybind = alt+up=resize_split:up,40
-keybind = alt+right=resize_split:right,40

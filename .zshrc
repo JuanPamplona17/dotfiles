@@ -138,7 +138,6 @@ alias wget='wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"'
 alias npm='pnpm'
 alias open='xdg-open'
 alias diff='diff --color'
-alias lg='lazygit'
 alias rm='trash-put'
 
 # Global aliases
